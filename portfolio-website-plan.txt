@@ -1,0 +1,1706 @@
+================================================================================
+  PROJECT PLAN: COMPANY PORTFOLIO WEBSITE
+  React + TypeScript + Material UI (MUI) + Vercel
+================================================================================
+
+  Version   : 1.0
+  Date      : 29 November 2026
+  Status    : Planning document (no code written yet)
+  Audience  : the site owner, and any developer who builds or maintains the site
+
+  HOW TO READ THIS DOCUMENT
+  -------------------------
+  Sections 1-4   WHAT we build and the foundations (stack, design system, folders).
+  Sections 5-6   HOW the data and the components fit together.
+  Section 7      Detailed spec for every part of the page.
+  Sections 8-13  Motion, responsiveness, accessibility, performance, tooling,
+                 testing and deployment.
+  Sections 14-18 Build roadmap, requirements checklist, risks, a "how do I change
+                 X" cheat sheet, and open questions.
+
+  TABLE OF CONTENTS
+  -----------------
+   1. Project overview
+   2. Tech stack
+   3. Design system (the 3-color model, tokens, typography)
+   4. Folder structure
+   5. Content layer (all JSON files, schemas, validation)
+   6. Application architecture (how everything integrates into one page)
+   7. Component specifications
+      7.1  Header                      7.6  FAQ
+      7.2  Hero (text + card show)     7.7  Contact
+      7.3  Header <-> Hero blend       7.8  Footer
+      7.4  Services (card grid+zoom)   7.9  Shared components
+      7.5  Testimonials (infinite queue)
+   8. Motion and interaction catalog
+   9. Responsive behavior
+  10. Accessibility
+  11. Performance and SEO
+  12. Tooling, code quality and testing
+  13. Deployment on Vercel
+  14. Build roadmap (phases, tasks, definition of done)
+  15. Requirements traceability (your 9 points -> where they are satisfied)
+  16. Risks and mitigations
+  17. Maintenance cheat sheet ("how do I change X")
+  18. Open questions and placeholders to replace
+
+
+================================================================================
+ 1. PROJECT OVERVIEW
+================================================================================
+
+1.1 What we are building
+------------------------
+A single-page, modern and classy portfolio website for a company that creates AI
+products and automation for clients in different parts of the world, and also
+designs, builds and deploys websites for them. The page presents the company, the
+services it offers, social proof, answers to common questions, and ways to get in
+touch.
+
+Page sections, top to bottom:
+
+    Header (fixed)  ->  Hero  ->  Services  ->  Testimonials  ->  FAQ
+                    ->  Contact  ->  Footer
+
+1.2 Goals
+---------
+- Premium look: generous white space, black typography, restrained purple
+  gradients used sparingly.
+- Every piece of content is editable from JSON files. No component edits needed
+  to add/remove a service, FAQ, testimonial or contact link.
+- ONE place to change the brand: three hex codes drive the entire UI.
+- Purposeful motion: header that blends into the hero and detaches on scroll, a
+  hero card show, services cards that zoom open, an infinitely moving
+  testimonial queue, smooth accordion.
+- Fast, accessible, responsive. Deployed on Vercel with preview URLs per branch.
+
+1.3 Non-goals for version 1
+---------------------------
+No backend, no contact form, no CMS, no multi-page routing, no dark mode, no
+translations (i18n), no blog. The architecture leaves a clean path to add each of
+these later (see Sections 6 and 17).
+
+1.4 Key decisions at a glance
+-----------------------------
+  Build tool      Vite (React + TS template). Create React App is deprecated; Vite
+                  is fast, Vercel auto-detects it, zero config deploys.
+  Language        TypeScript in strict mode.
+  UI library      MUI (Material UI) with a fully custom theme so it does NOT look
+                  like default Material. All visuals come from the theme.
+  Animation       MUI handles simple transitions (Collapse, Fade, Drawer). The
+                  card zoom (a "shared element" transition) uses the `motion`
+                  library (formerly Framer Motion) because MUI has no equivalent.
+                  This is the only non-MUI UI dependency.
+  Content         JSON files in src/content, validated by Zod so a typo in a JSON
+                  file produces a clear error instead of a broken page.
+  Routing         None. One page with smooth in-page scrolling and #hash anchors.
+  Fonts           Self-hosted via @fontsource (no Google network request; faster,
+                  privacy friendly).
+  Hosting         Vercel (Git-connected, preview deployments, production on main).
+
+1.5 How your requirements were interpreted (assumptions)
+---------------------------------------------------------
+Please check these; each is a one-line change if you meant something different.
+
+ a) COLORS. "Main color for background and most color with white, black as a
+    highlight, small gradients in purple" is read as:
+      - Color 1  BASE      = white   -> page background and most surfaces
+      - Color 2  HIGHLIGHT = black   -> text, primary buttons, key accents
+      - Color 3  ACCENT    = purple  -> only in small gradients
+    All three live in ONE file as hex codes. Everything else is derived from them.
+ b) NAVIGATION. Nav items = every section except header and footer, i.e. Home
+    (hero), Services, Testimonials, FAQ, Contact. A single flag per section
+    (showInNav) lets you hide "Home" if you prefer, since the logo already scrolls
+    to the top.
+ c) NAMING. "Testimonies" is called "Testimonials" in code and on the page.
+ d) "MINIFIED" SERVICE JSON. Read as a "mini" JSON: the short version of each
+    service (icon, title, one-line tagline, link) used on the small card and the
+    hero card show. The "full" JSON holds the long version shown on the enlarged
+    card. Both contain a `link` field.
+ e) "DETACH" ON SCROLL. At the top the header is transparent and visually part of
+    the hero. After scrolling it becomes a floating, rounded, frosted-glass bar,
+    inset from the screen edges ("detached"), and re-blends when you return to the
+    top.
+ f) CONTACT. Icon-only links in one centered row (wraps only if the screen is too
+    narrow), each with a tooltip and an accessible label. No form in v1.
+ g) EXTRA JSON. Header/hero/footer copy and section headings live in site.json so
+    that ALL visible text is editable from JSON, not just the five lists you named.
+ h) SAMPLE COPY. Based on your business: AI products, automation, conversational
+    agents, and website development, for clients worldwide. The company name is a
+    placeholder ("Your Company") until you give me the real one.
+
+
+================================================================================
+ 2. TECH STACK
+================================================================================
+
+Pin every dependency to the current stable major when the project is created and
+commit the lockfile. Do not use "latest" in package.json.
+
+RUNTIME DEPENDENCIES
+  react, react-dom                    React (19.x; fall back to 18.3 only if a
+                                      library lags)
+  @mui/material                       Components, theming, system (sx, styled)
+  @mui/icons-material                 Icons (import individual icons only, never
+                                      the whole package)
+  @emotion/react, @emotion/styled     MUI's styling engine
+  motion                              Layout/shared-element animation (import from
+                                      "motion/react"; older package name:
+                                      framer-motion). Use LazyMotion + domMax,
+                                      because layout animations require domMax.
+  zod                                 Runtime validation of JSON content
+  @fontsource-variable/inter          Body font (self-hosted)
+  @fontsource-variable/plus-jakarta-sans   Heading font (self-hosted)
+
+DEV DEPENDENCIES
+  typescript (strict), vite, @vitejs/plugin-react
+  eslint, typescript-eslint, eslint-plugin-react-hooks, eslint-plugin-jsx-a11y
+  prettier
+  vitest, jsdom, @testing-library/react, @testing-library/user-event
+  tsx                                 Runs the content-validation script
+  (optional) @vercel/analytics, @vercel/speed-insights
+  (optional) @playwright/test         End-to-end smoke tests
+
+NODE: use the current LTS (20 or 22). Add an .nvmrc and "engines" in package.json
+so local, CI and Vercel agree.
+
+WHY NOT...
+  - Tailwind/CSS Modules: MUI's theme + sx already covers styling; mixing systems
+    makes the "3 hex codes control everything" goal harder.
+  - Next.js: a single static page does not need SSR. Components are framework
+    agnostic, so migrating later is straightforward if SEO needs grow.
+  - React Router: nothing to route yet. Service "link" fields are plain hrefs.
+  - A carousel library for testimonials: a CSS keyframe marquee is simpler,
+    smoother and has zero dependencies.
+
+
+================================================================================
+ 3. DESIGN SYSTEM
+================================================================================
+
+3.1 The three-color model
+-------------------------
+Only THREE hex codes exist in the whole codebase, all in src/theme/colors.ts.
+
+    export const BRAND = {
+      base:      '#FFFFFF',  // 1. MAIN: page background + most surfaces (white)
+      highlight: '#0A0A0A',  // 2. HIGHLIGHT: text, primary buttons, key accents
+      accent:    '#7C3AED',  // 3. ACCENT: purple, only inside small gradients
+    } as const;
+
+Everything else (grays, borders, shadows, gradients, hover states, glass effect,
+focus ring) is DERIVED in code from these three values using MUI's color utilities
+(alpha, lighten, darken) plus a tiny mix() helper. Changing a hex code re-colors
+the entire site, including the gradients.
+
+Suggested usage proportions (design discipline):
+    BASE ~ 70% of visible area | HIGHLIGHT ~ 25% | ACCENT <= 5%
+
+3.2 Derived tokens (computed in src/theme/tokens.ts)
+----------------------------------------------------
+  Token                  Derived from                            Used for
+  ---------------------  --------------------------------------  -----------------
+  bg.default             base                                    page background
+  bg.subtle              mix(base, highlight, 3%)                alternate bands
+  bg.glass               alpha(base, 0.72)                       detached header
+  text.primary           highlight                               headings, body
+  text.secondary         alpha(highlight, 0.64)                  supporting copy
+  text.muted             alpha(highlight, 0.45)                  captions
+  border.subtle          alpha(highlight, 0.08)                  card outlines
+  border.strong          alpha(highlight, 0.16)                  hover outlines
+  action.fill            highlight                               primary buttons
+  action.onFill          base                                    text on buttons
+  accent.main            accent                                  focus ring, dots
+  accent.light           lighten(accent, 0.40)                   gradient end
+  accent.dark            darken(accent, 0.25)                    gradient start
+  gradient.brand         linear 135deg: dark -> main -> light    text, strips, bars
+  gradient.glow          radial: alpha(accent, 0.22) -> clear    hero background
+  shadow.card            0 12px 32px -16px alpha(highlight,.28)  cards at rest
+  shadow.cardHover       0 24px 48px -20px alpha(highlight,.36)  cards on hover
+
+mix(a, b, weight) is a ~10 line helper in src/utils/color.ts built on MUI's
+decomposeColor / recomposeColor.
+
+Because every token is relative, you can later set base to a cream (#FAF7F2) or
+even swap base and highlight for a dark mode and the system adapts. (Contrast
+must be re-checked if you do; see Section 10.)
+
+3.3 Where purple gradients are ALLOWED (small and intentional)
+--------------------------------------------------------------
+  1. Hero background glow: 2-3 soft blurred blobs behind the content (<= 22% alpha).
+  2. Gradient text on ONE highlighted phrase in the hero headline.
+  3. Active nav indicator: a 2px gradient bar under the current section link.
+  4. Card hover: a 1px gradient border glow (service cards, hero cards).
+  5. A 4px gradient strip on top of the enlarged service card.
+  6. Optional hairline gradient divider between sections.
+
+NOT allowed: full-bleed gradient backgrounds, gradient body text, large gradient
+buttons (the primary button stays solid black; hover may add a subtle sheen).
+
+3.4 Typography (src/theme/typography.ts)
+----------------------------------------
+  Headings : Plus Jakarta Sans (variable), weights 600-800, tight letter-spacing
+  Body/UI  : Inter (variable), weights 400-600
+  The two font-family strings are constants at the top of typography.ts, so the
+  fonts can be swapped in one place.
+
+  Scale (fluid with clamp, so no breakpoint jumps):
+    h1  clamp(2.5rem, 5vw + 1rem, 4.75rem)   line-height 1.05   weight 800
+    h2  clamp(2rem, 3vw + 1rem, 3rem)        line-height 1.1    weight 700
+    h3  1.25rem - 1.5rem                     line-height 1.3    weight 600
+    body1 1rem (16px), body2 0.9375rem       line-height 1.65
+    overline/eyebrow 0.8125rem, uppercase, letter-spacing 0.14em, weight 600
+
+  Fonts load with font-display: swap; preload the primary body font file.
+
+3.5 Shape, spacing, elevation, layering
+---------------------------------------
+  Radii     : cards 24px, expanded card 28px, buttons/pills 999px, inputs 12px
+  Spacing   : MUI 8px base unit. Section padding: py {xs: 8, md: 12} (64px/96px)
+  Container : max-width 1200px (MUI Container maxWidth="lg"), gutters 24px
+  Elevation : NOT MUI's default Material shadows. Cards = 1px border + soft
+              shadow tokens above. Override theme.shadows accordingly.
+  z-index   : use theme.zIndex only: content 0 < appBar 1100 < drawer 1200 <
+              modal/overlay 1300 < tooltip 1500.
+
+3.6 MUI theme wiring (src/theme/*)
+----------------------------------
+  colors.ts        the 3 hex codes (ONLY file allowed to contain hex literals)
+  tokens.ts        derives every token from BRAND (pure functions, unit-tested)
+  typography.ts    fonts + scale
+  components.ts    MUI component overrides (see below)
+  theme.ts         createTheme({ palette, typography, shape, shadows, components,
+                   breakpoints, brand: tokens }) - exposes tokens as theme.brand
+  mui.d.ts         TypeScript module augmentation so theme.brand.* is typed
+  AppThemeProvider ThemeProvider + CssBaseline + GlobalStyles
+
+  Component overrides (the "classy" part):
+    MuiButton       pill radius, no uppercase, weight 600, padding 12px 24px;
+                    contained = solid highlight with base text; outlined =
+                    border.strong; hover lifts 1px and brightens; focus-visible
+                    ring uses accent.
+    MuiAccordion    no shadow, no square corners issue, bottom hairline border.
+    MuiIconButton   circular, border.subtle, hover fills highlight/base.
+    MuiChip         subtle bg, border.subtle, 999px radius.
+    MuiTooltip      highlight background, base text, 8px radius.
+    MuiRating       filled = highlight, empty = alpha(highlight, 0.2).
+    MuiDrawer/Paper plain base background, radius on the open edge.
+    MuiLink         inherits color, underline on hover only.
+
+  GlobalStyles (set once):
+    html { scroll-behavior: smooth; scrollbar-gutter: stable; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    *:focus-visible { outline: 2px solid accent.main; outline-offset: 3px; }
+    ::selection { background: alpha(accent, 0.18); }
+
+  scrollbar-gutter: stable prevents a layout jump when the page scroll is locked
+  while a service card is enlarged (important for the header and animations).
+
+3.7 Guard rails that protect the "3 hex codes" promise
+------------------------------------------------------
+  - ESLint rule (no-restricted-syntax) errors on any hex color literal
+    (/#[0-9a-fA-F]{3,8}\b/ in Literal and TemplateElement nodes) in src/**,
+    except src/theme/colors.ts.
+  - A CI/prebuild grep does the same for .css/.html under src and index.html.
+  - Components may use ONLY: theme.palette.*, theme.brand.*, or sx keys such as
+    "text.secondary" / "divider". No raw colors, no rgba() literals; use alpha().
+  - A dev-only #styleguide view (visible only with import.meta.env.DEV) shows
+    swatches, buttons, a card and a gradient sample so you can edit the 3 hex
+    codes and see the whole system update instantly.
+
+
+================================================================================
+ 4. FOLDER STRUCTURE
+================================================================================
+
+    portfolio-site/
+    +-- public/
+    |   +-- favicon.svg
+    |   +-- logo.svg                  placeholder logo, uses currentColor
+    |   +-- og-image.png              1200x630 social preview (placeholder)
+    |   +-- robots.txt
+    +-- scripts/
+    |   +-- validate-content.ts       build-time check of every JSON file
+    +-- vite-plugins/
+    |   +-- injectSeo.ts              writes <title>, meta, JSON-LD into index.html
+    |                                 from site.json + faq.json at build time
+    +-- src/
+    |   +-- main.tsx                  entry: providers + render
+    |   +-- App.tsx                   composes SiteLayout
+    |   +-- vite-env.d.ts
+    |   +-- config/
+    |   |   +-- sections.ts           SECTION REGISTRY (order, ids, nav flags)
+    |   |   +-- constants.ts          header heights, scroll thresholds, z-index
+    |   |   +-- iconRegistry.ts       string key -> MUI icon component
+    |   +-- theme/
+    |   |   +-- colors.ts             THE 3 HEX CODES
+    |   |   +-- tokens.ts             derived tokens
+    |   |   +-- typography.ts
+    |   |   +-- components.ts         MUI overrides
+    |   |   +-- theme.ts
+    |   |   +-- mui.d.ts
+    |   |   +-- AppThemeProvider.tsx
+    |   +-- content/                  ALL EDITABLE CONTENT (JSON only)
+    |   |   +-- site.json
+    |   |   +-- services.mini.json
+    |   |   +-- services.full.json
+    |   |   +-- testimonials.json
+    |   |   +-- faq.json
+    |   |   +-- contacts.json
+    |   +-- data/
+    |   |   +-- schemas.ts            Zod schemas (single source for types)
+    |   |   +-- types.ts              z.infer<> exported types
+    |   |   +-- loaders.ts            parse + validate + join (services mini+full)
+    |   |   +-- index.ts              exports ready-to-use typed content
+    |   +-- context/
+    |   |   +-- ServicesContext.tsx   active (enlarged) service id + open/close
+    |   +-- hooks/
+    |   |   +-- useHeaderDetached.ts  scroll state with hysteresis
+    |   |   +-- useActiveSection.ts   scroll-spy for nav highlighting
+    |   |   +-- useReducedMotionPref.ts
+    |   |   +-- useScrollLock.ts      lock body scroll while overlay is open
+    |   +-- utils/
+    |   |   +-- scroll.ts             scrollToSection(id), waitForScrollEnd()
+    |   |   +-- links.ts              isExternal(href), linkProps(href)
+    |   |   +-- array.ts              ensureMinLength(list, n) for marquee
+    |   |   +-- color.ts              mix()
+    |   +-- components/
+    |   |   +-- layout/
+    |   |   |   +-- SiteLayout.tsx    Header + <main> sections + Footer + overlay
+    |   |   |   +-- SectionWrapper.tsx  <section id> + container + padding
+    |   |   |   +-- SectionHeading.tsx  eyebrow + h2 + subtitle
+    |   |   |   +-- Reveal.tsx        fade-up-on-scroll wrapper
+    |   |   +-- common/
+    |   |   |   +-- Logo.tsx
+    |   |   |   +-- GradientText.tsx
+    |   |   |   +-- DynamicIcon.tsx   renders an icon from its string key
+    |   |   |   +-- SmartLink.tsx     <a> that handles hash/external/mailto/tel
+    |   |   +-- header/
+    |   |   |   +-- Header.tsx        the morphing bar
+    |   |   |   +-- NavLinks.tsx      desktop links + active indicator
+    |   |   |   +-- MobileDrawer.tsx
+    |   |   +-- hero/
+    |   |   |   +-- Hero.tsx
+    |   |   |   +-- HeroBackground.tsx  blurred gradient blobs
+    |   |   |   +-- HeroCardDeck.tsx    desktop stacked card show
+    |   |   |   +-- HeroCardStrip.tsx   mobile scroll-snap card row
+    |   |   |   +-- HeroServiceCard.tsx one card, used by both
+    |   |   +-- services/
+    |   |   |   +-- ServicesSection.tsx
+    |   |   |   +-- ServiceCard.tsx          small card (mini JSON)
+    |   |   |   +-- ServiceOverlay.tsx       portal + scrim + AnimatePresence
+    |   |   |   +-- ServiceCardExpanded.tsx  big card (full JSON) + cross button
+    |   |   +-- testimonials/
+    |   |   |   +-- TestimonialsSection.tsx
+    |   |   |   +-- TestimonialMarquee.tsx   the infinite queue
+    |   |   |   +-- TestimonialCard.tsx
+    |   |   +-- faq/
+    |   |   |   +-- FaqSection.tsx
+    |   |   |   +-- FaqItem.tsx
+    |   |   +-- contact/
+    |   |   |   +-- ContactSection.tsx
+    |   |   |   +-- ContactIconLink.tsx
+    |   |   +-- footer/
+    |   |   |   +-- Footer.tsx
+    |   |   +-- dev/
+    |   |       +-- StyleGuide.tsx    DEV ONLY (tree-shaken from production)
+    |   +-- test/                     shared test utilities, fixtures
+    +-- index.html
+    +-- vite.config.ts                alias "@" -> src, injectSeo plugin
+    +-- tsconfig.json / tsconfig.app.json / tsconfig.node.json
+    +-- eslint.config.js
+    +-- .prettierrc
+    +-- .nvmrc
+    +-- vercel.json
+    +-- package.json
+    +-- README.md                     how to edit content, colors, deploy
+
+Layering rule (prevents spaghetti):
+    content (JSON)  ->  data (validate/join)  ->  section components  ->
+    presentational components  ->  theme
+  Dependencies point one way only. Presentational components (ServiceCard,
+  TestimonialCard, FaqItem, ContactIconLink...) receive data through PROPS and know
+  nothing about JSON. Only section-level components import from "@/data".
+
+
+================================================================================
+ 5. CONTENT LAYER (ALL JSON FILES)
+================================================================================
+
+5.1 Principles
+--------------
+  - Components never contain copy. Every visible string comes from a JSON file.
+  - Lists drive the UI. Counts are NEVER hard-coded: the number of service cards,
+    hero cards, testimonials, FAQ items and contact icons is simply the length of
+    the corresponding array. Add an object -> a new card appears. Delete one -> it
+    disappears. Layout re-flows by itself.
+  - Every item has a unique string `id` (used for React keys, animation ids,
+    accessibility ids and joining mini + full service data).
+  - Icons are referenced by a string key ("Psychology", "Email"...) resolved
+    through src/config/iconRegistry.ts.
+  - JSON files are imported at build time (resolveJsonModule). Editing content =
+    commit + push; Vercel rebuilds and redeploys automatically.
+  - Sample copy below is placeholder text written for your business. Replace
+    freely.
+
+5.2 site.json  (company, hero, section headings, footer)
+--------------------------------------------------------
+    {
+      "company": {
+        "name": "Your Company",
+        "tagline": "AI products & automation",
+        "logo": { "src": "/logo.svg", "alt": "Your Company logo", "showWordmark": true }
+      },
+      "seo": {
+        "title": "Your Company | AI Products, Automation & Web Development",
+        "description": "We build AI products, automation and websites for businesses around the world."
+      },
+      "hero": {
+        "navLabel": "Home",
+        "eyebrow": "AI products & automation",
+        "headline": {
+          "before": "We build ",
+          "highlight": "intelligent products",
+          "after": " and automation for businesses worldwide."
+        },
+        "subheadline": "From custom AI products to automated workflows and high-performance websites, we help teams in every part of the world work smarter and grow faster.",
+        "primaryCta":   { "label": "Explore our services", "target": "services" },
+        "secondaryCta": { "label": "Talk to us",           "target": "contact" },
+        "trustLine": "Trusted by teams across the globe",
+        "deck": { "autoplayMs": 4500, "maxCards": 5 }
+      },
+      "sections": {
+        "services": {
+          "navLabel": "Services",
+          "eyebrow": "What we do",
+          "title": "Intelligent solutions, built end to end",
+          "subtitle": "Select any card to see what is included."
+        },
+        "testimonials": {
+          "navLabel": "Testimonials",
+          "eyebrow": "Kind words",
+          "title": "Loved by clients worldwide",
+          "subtitle": "A few notes from teams we have built with."
+        },
+        "faq": {
+          "navLabel": "FAQ",
+          "eyebrow": "Good to know",
+          "title": "Frequently asked questions",
+          "subtitle": "Can't find your answer? Reach out and we will help."
+        },
+        "contact": {
+          "navLabel": "Contact",
+          "eyebrow": "Get in touch",
+          "title": "Let's build something intelligent",
+          "subtitle": "Pick the channel that suits you best."
+        }
+      },
+      "footer": { "text": "All rights reserved." }
+    }
+
+  Notes:
+    - headline is pre-split so only the middle phrase gets the purple gradient.
+    - CTA `target` is a section id (scrolls) OR a full URL (opens normally).
+    - hero.deck.autoplayMs = 0 turns autoplay off. maxCards caps the hero show.
+    - The footer renders "(c) {current year} {company.name}. {footer.text}"; the
+      year is computed, never typed.
+
+5.3 SERVICES: services.mini.json and services.full.json
+--------------------------------------------------------
+Two files, joined by `id`. The MINI file decides WHICH cards exist and in WHAT
+ORDER; the FULL file supplies the enlarged-card content for the same id.
+
+  services.mini.json  (small grid card + hero card show)
+    {
+      "services": [
+        {
+          "id": "ai-products",
+          "title": "AI Product Development",
+          "tagline": "Custom AI products, from idea to launch.",
+          "icon": "Psychology",
+          "link": "#contact"
+        },
+        {
+          "id": "automation",
+          "title": "Business Automation",
+          "tagline": "Replace repetitive work with reliable workflows.",
+          "icon": "AutoMode",
+          "link": "#contact"
+        },
+        {
+          "id": "conversational-ai",
+          "title": "AI Agents & Chatbots",
+          "tagline": "Assistants that support, sell and answer 24/7.",
+          "icon": "SmartToy",
+          "link": "#contact"
+        },
+        {
+          "id": "web-development",
+          "title": "Websites & Web Apps",
+          "tagline": "Fast, modern sites designed, built and deployed.",
+          "icon": "Language",
+          "link": "#contact"
+        }
+      ]
+    }
+
+  services.full.json  (enlarged card)
+    {
+      "services": [
+        {
+          "id": "ai-products",
+          "title": "AI Product Development",
+          "headline": "Turn your idea into a production-ready AI product.",
+          "description": "We design, build and ship AI-powered products for companies around the world, from LLM-based copilots and recommendation engines to computer-vision and forecasting tools. Our team covers discovery, model selection, data pipelines, evaluation and deployment, so you receive a dependable product instead of a demo.",
+          "highlights": [
+            "Product discovery and AI feasibility assessment",
+            "LLM apps, copilots, vision and predictive models",
+            "Evaluation, monitoring and continuous improvement",
+            "Secure cloud deployment with documentation and handover"
+          ],
+          "tags": ["LLMs", "Computer Vision", "Predictive Analytics"],
+          "icon": "Psychology",
+          "link": "#contact",
+          "linkLabel": "Start an AI project"
+        },
+        {
+          "id": "automation",
+          "title": "Business Automation",
+          "headline": "Give your team their time back.",
+          "description": "We map how your business actually runs, then automate the repetitive parts: document processing, data entry, reporting, approvals, lead routing and system-to-system syncing. Every workflow is built with monitoring and clear fallbacks, so it keeps running when real-world data gets messy.",
+          "highlights": [
+            "Workflow audit and automation roadmap",
+            "Integrations across CRMs, ERPs, email, chat and databases",
+            "AI-assisted document and data extraction",
+            "Dashboards, alerts and error handling built in"
+          ],
+          "tags": ["Workflows", "Integrations", "Document AI"],
+          "icon": "AutoMode",
+          "link": "#contact",
+          "linkLabel": "Automate my workflow"
+        },
+        {
+          "id": "conversational-ai",
+          "title": "AI Agents & Chatbots",
+          "headline": "Assistants your customers and team will actually use.",
+          "description": "We build conversational agents for support, sales and internal knowledge, trained on your own content and connected to your tools. They answer accurately, hand over to humans when needed, and work across channels and languages so clients in any region get the same quality of service.",
+          "highlights": [
+            "Website, WhatsApp and in-app chat assistants",
+            "Knowledge-base search grounded in your documents",
+            "Hand-off to human agents with full context",
+            "Multilingual support and conversation analytics"
+          ],
+          "tags": ["Agents", "Chatbots", "Multilingual"],
+          "icon": "SmartToy",
+          "link": "#contact",
+          "linkLabel": "Build my assistant"
+        },
+        {
+          "id": "web-development",
+          "title": "Websites & Web Apps",
+          "headline": "Beautiful, fast websites that are ready to grow.",
+          "description": "We design, build and deploy websites and web applications for clients across the globe, from polished marketing sites to full platforms. You get responsive design, clean code, performance and accessibility best practices, and managed deployment with ongoing support.",
+          "highlights": [
+            "Custom design and responsive front-end development",
+            "Web apps with dashboards, logins and AI features",
+            "Hosting, CI/CD, domains and performance tuning",
+            "Maintenance, analytics and ongoing support"
+          ],
+          "tags": ["React", "Design", "Deployment"],
+          "icon": "Language",
+          "link": "#contact",
+          "linkLabel": "Plan my website"
+        }
+      ]
+    }
+
+  Field reference
+    MINI  id (required, unique) | title | tagline (one line, ~60 chars max) |
+          icon (registry key) | link (href; "" hides the link affordance)
+    FULL  id (must match a mini id) | title | headline | description (use "\n\n"
+          for paragraph breaks) | highlights (string[] bullet list) | tags (optional
+          string[]) | icon | link | linkLabel (optional, default "Learn more")
+
+  Meaning of `link`
+    - FULL link  -> the primary button inside the enlarged card ("linkLabel").
+    - MINI link  -> a small "open page" arrow on hero cards, and the fallback
+                    target when a card has no full entry (see join rules).
+    - Values may be: "#section-id" (smooth scroll), "/path" or "https://..." (normal
+      navigation; external URLs open in a new tab with rel="noopener noreferrer").
+    - Samples use "#contact" so every button works today. Replace with the real
+      service page URL when those pages exist.
+
+  Join rules (implemented in data/loaders.ts)
+    +--------------------------------------+-----------------------------------------+
+    | Situation                            | Result                                  |
+    +--------------------------------------+-----------------------------------------+
+    | id in mini AND in full               | Normal: card shown, expands on click.   |
+    | id in mini, missing from full        | Card shown but NOT expandable; click    |
+    |                                      | follows mini.link. Dev console warning; |
+    |                                      | validate-content reports an ERROR.      |
+    | id in full, missing from mini        | Not shown (mini drives the grid). Dev   |
+    |                                      | warning; validate-content WARNING (lets |
+    |                                      | you stage content before publishing).   |
+    | duplicate id inside one file         | validate-content ERROR; runtime keeps   |
+    |                                      | the first, warns about the rest.        |
+    +--------------------------------------+-----------------------------------------+
+  Output of the join is an array of ServiceViewModel { mini, full | null } in mini
+  order. The grid, the hero card show and the overlay all read this one array, so
+  they can never disagree.
+
+5.4 testimonials.json
+---------------------
+    {
+      "settings": {
+        "direction": "left",
+        "secondsPerCard": 6,
+        "pauseOnHover": true
+      },
+      "items": [
+        { "id": "t1", "name": "Amelia Carter", "rating": 5,
+          "comment": "They turned a vague idea into a working AI product in weeks. Communication across time zones was excellent." },
+        { "id": "t2", "name": "Rahul Mehta", "rating": 5,
+          "comment": "Our invoice processing is now fully automated. The team saves hours every single day." },
+        { "id": "t3", "name": "Sofia Lindqvist", "rating": 4.5,
+          "comment": "The support assistant handles most customer questions accurately and hands off the rest smoothly." },
+        { "id": "t4", "name": "Daniel Okafor", "rating": 5,
+          "comment": "Professional, fast and genuinely creative. Our new website launched ahead of schedule." },
+        { "id": "t5", "name": "Mei Tanaka", "rating": 5,
+          "comment": "They understood our business first and the technology second. That made all the difference." },
+        { "id": "t6", "name": "Lucas Ferreira", "rating": 4.5,
+          "comment": "Reliable partners from kickoff to deployment. Clear updates and no surprises along the way." }
+      ]
+    }
+
+  settings.direction : "left" = cards travel right-to-left (classic marquee)
+                       "right" = cards travel left-to-right
+  settings.secondsPerCard : speed control. Loop duration = secondsPerCard x number
+                       of cards, so speed stays constant as you add testimonials.
+  settings.pauseOnHover : pause while hovered or keyboard-focused.
+  item.rating : number 0-5, halves allowed (4.5).
+  Each card shows ONLY: name, star rating, short comment (as requested).
+
+5.5 faq.json
+------------
+    {
+      "settings": { "allowMultipleOpen": false, "defaultOpenId": "faq-1" },
+      "items": [
+        { "id": "faq-1",
+          "question": "What kinds of AI products and automation do you build?",
+          "answer": "We build custom AI products such as copilots, chat and voice assistants, document-processing tools and predictive models, plus automation that connects your existing systems. If you can describe the problem, we can usually scope a practical solution." },
+        { "id": "faq-2",
+          "question": "Do you work with clients in different countries and time zones?",
+          "answer": "Yes. We work with clients in many regions and schedule overlap hours, shared project boards and regular written updates so every project moves forward smoothly, wherever you are." },
+        { "id": "faq-3",
+          "question": "How long does a typical project take?",
+          "answer": "Websites often take two to six weeks. Automation projects typically take three to eight weeks, and custom AI products depend on scope. After a short discovery call we give you a clear timeline and milestones." },
+        { "id": "faq-4",
+          "question": "How do you handle data privacy and security?",
+          "answer": "We follow the principle of least access, encrypt data in transit and at rest, and can work under NDAs and your compliance requirements. We will also advise on where your data should and should not be sent to third-party AI services." },
+        { "id": "faq-5",
+          "question": "Can you also design, build and deploy our website?",
+          "answer": "Absolutely. We handle design, development, hosting and deployment, and can add AI features such as chat assistants or smart search. We also offer ongoing maintenance and support after launch." }
+      ]
+    }
+
+  settings.allowMultipleOpen : false = opening one question closes the others.
+  settings.defaultOpenId     : id opened on load; "" = all closed.
+  answer : plain text; "\n\n" renders as paragraph breaks.
+
+5.6 contacts.json
+-----------------
+    {
+      "items": [
+        { "id": "email",     "label": "Email",     "icon": "Email",     "href": "mailto:hello@yourcompany.com" },
+        { "id": "phone",     "label": "Phone",     "icon": "Phone",     "href": "tel:+10000000000" },
+        { "id": "whatsapp",  "label": "WhatsApp",  "icon": "WhatsApp",  "href": "https://wa.me/10000000000" },
+        { "id": "linkedin",  "label": "LinkedIn",  "icon": "LinkedIn",  "href": "https://www.linkedin.com/company/your-company" },
+        { "id": "instagram", "label": "Instagram", "icon": "Instagram", "href": "https://www.instagram.com/your-company" },
+        { "id": "github",    "label": "GitHub",    "icon": "GitHub",    "href": "https://github.com/your-company" }
+      ]
+    }
+  All values above are placeholders. mailto:/tel: links open the user's mail/phone
+  app; http(s) links open in a new tab with rel="noopener noreferrer".
+
+5.7 Validation and loading (src/data/*, scripts/validate-content.ts)
+--------------------------------------------------------------------
+  Why: you will edit JSON by hand. One missing comma or a misspelled icon name must
+  never produce a blank page.
+
+  - schemas.ts defines one Zod schema per file. TypeScript types are inferred from
+    the schemas (z.infer), so schema and types can never drift apart.
+  - Enumerated values (direction: "left" | "right", rating 0-5, icon keys from the
+    registry) are checked by the schemas.
+  - loaders.ts runs the schemas on import and exposes typed, ready-to-use content
+    from data/index.ts.
+
+  Runtime behavior (what visitors experience)
+    - An invalid ITEM is skipped and logged with console.error naming the file, the
+      item index/id and the problem. The rest of the page still works.
+    - An unknown icon key falls back to a neutral default icon.
+    - A completely invalid file renders its section with an empty-state or hides the
+      section; the app never crashes (an error boundary wraps each section).
+
+  Build behavior (what protects production)
+    - `npm run validate:content` runs before every build ("prebuild" script).
+    - It checks every file, the mini/full join, duplicate ids, link formats, and
+      icon keys, then prints a readable list and exits non-zero on errors.
+    - On Vercel a failing build means the broken change is NOT deployed and the
+      previous good version stays live.
+
+  Data access is isolated in data/. If you later move content to a CMS (Sanity,
+  Contentful, Notion...), only loaders.ts changes; no component is touched.
+
+5.8 Icon registry (src/config/iconRegistry.ts)
+----------------------------------------------
+  A plain object mapping string keys to individually imported MUI icons:
+
+      Psychology, AutoMode, SmartToy, Language,            (services)
+      Email, Phone, WhatsApp, LinkedIn, Instagram, GitHub, (contacts)
+      X, Facebook, YouTube, Telegram,                      (spare social icons)
+      Close, Add, Remove, Menu, ArrowOutward, CheckCircleOutline (UI)
+
+  `IconKey = keyof typeof iconRegistry` is the type used by the schemas. To use a
+  new icon in JSON: import it once in the registry and add a key. Only registered
+  icons end up in the bundle (tree-shaking), keeping the page light.
+  DynamicIcon.tsx renders <Icon /> from a key with a safe fallback.
+
+
+================================================================================
+ 6. APPLICATION ARCHITECTURE (HOW EVERYTHING INTEGRATES INTO ONE PAGE)
+================================================================================
+
+6.1 Provider and component tree
+-------------------------------
+    <React.StrictMode>
+      <AppThemeProvider>                     theme + CssBaseline + GlobalStyles
+        <LazyMotion features={domMax}>       enables layout animations
+          <ServicesProvider>                 shared "which service is open" state
+            <App>
+              <SiteLayout>
+                <Header />                   fixed, outside <main>
+                <main id="main">
+                  {SECTIONS.map(renderSection)}   Hero, Services, Testimonials,
+                                                  FAQ, Contact (from registry)
+                </main>
+                <Footer />
+                <ServiceOverlay />           portal, rendered once, globally
+              </SiteLayout>
+            </App>
+          </ServicesProvider>
+        </LazyMotion>
+      </AppThemeProvider>
+    </React.StrictMode>
+
+  A "Skip to content" link is the very first focusable element (targets #main).
+
+6.2 Section registry: the single source of truth (src/config/sections.ts)
+-------------------------------------------------------------------------
+    export const SECTIONS = [
+      { id: 'home',         Component: Hero,                 showInNav: true  },
+      { id: 'services',     Component: ServicesSection,      showInNav: true  },
+      { id: 'testimonials', Component: TestimonialsSection,  showInNav: true  },
+      { id: 'faq',          Component: FaqSection,           showInNav: true  },
+      { id: 'contact',      Component: ContactSection,       showInNav: true  },
+    ] as const;
+
+  - SiteLayout maps over SECTIONS to render the page (order = page order).
+  - Header maps over the SAME array (filtered by showInNav) to build the nav, so
+    nav and page can never get out of sync. Nav labels come from site.json
+    (hero.navLabel, sections.<id>.navLabel).
+  - useActiveSection receives the same ids for scroll-spy.
+  - Add/reorder/remove a section = edit this one array.
+  - Header and Footer are intentionally NOT in the registry, which is exactly why
+    they never appear in the nav.
+
+6.3 Shared state (kept deliberately small)
+------------------------------------------
+  ServicesContext
+    State   : activeServiceId: string | null
+    Actions : open(id), close(), openFromElsewhere(id)
+    Used by : ServiceCard (open), ServiceOverlay (read + close), HeroServiceCard
+              (openFromElsewhere), Escape key / scrim / cross button (close)
+    openFromElsewhere(id): scrollToSection('services'), wait for the scroll to
+    finish (scrollend event, 700ms fallback timer), then open(id). This guarantees
+    the zoom animation starts from a card that is actually on screen.
+
+  Everything else is local component state:
+    - Header: `detached` (from useHeaderDetached), `drawerOpen`
+    - HeroCardDeck: `frontIndex`, `paused`
+    - FaqSection: `expandedIds`
+    - TestimonialMarquee: none (pure CSS animation)
+
+  No Redux/Zustand/React Query is needed.
+
+6.4 Hooks and utilities
+-----------------------
+  useHeaderDetached(detachAt = 24, attachAt = 8)
+      Returns boolean. Uses TWO thresholds (hysteresis) so the header does not
+      flicker around a single scroll position. Initial value is computed from the
+      real window.scrollY (a reload mid-page or a #hash load must start in the
+      correct state). Scroll handler is passive and rAF-throttled. Negative scroll
+      (iOS rubber-band) is treated as 0.
+
+  useActiveSection(ids)
+      IntersectionObserver scroll-spy with rootMargin "-45% 0px -50% 0px" (the
+      section crossing the middle of the viewport is "active"). Returns the active
+      id for the nav indicator.
+
+  useReducedMotionPref()
+      Wraps the prefers-reduced-motion media query. Every animation checks it.
+
+  useScrollLock(locked)
+      Sets overflow hidden on <html> while the overlay is open (relies on
+      scrollbar-gutter: stable to avoid layout shift) and restores on cleanup.
+
+  scrollToSection(id)
+      Finds the element, calls scrollIntoView({ behavior: smooth | auto }) based
+      on reduced motion, updates history with replaceState("#id") and moves focus
+      to the section heading for keyboard/screen-reader users. Sections use CSS
+      scroll-margin-top equal to the DETACHED header height + 16px, so titles are
+      never hidden under the floating header.
+
+  SmartLink / links.ts
+      isExternal(href) -> true for http(s):// on another origin.
+      Hash links (#x) call scrollToSection. mailto:/tel: are plain anchors.
+      External links get target="_blank" rel="noopener noreferrer".
+
+  ensureMinLength(list, n)
+      Repeats a list until it has at least n entries (used so a marquee with only
+      2-3 testimonials still loops seamlessly).
+
+6.5 Data flow (read left to right)
+----------------------------------
+  src/content/*.json
+        |
+        v
+  data/schemas.ts  (validate)  -->  data/loaders.ts (join, fallback, warn)
+        |
+        v
+  data/index.ts  exports:  site, services (ServiceViewModel[]), testimonials, faq,
+                           contacts
+        |
+        +--> Header          reads site (logo, nav labels) + SECTIONS
+        +--> Hero            reads site.hero + services (for the card show)
+        +--> ServicesSection reads services (mini) + site.sections.services
+        +--> ServiceOverlay  reads services (full) + ServicesContext.activeId
+        +--> Testimonials    reads testimonials (settings + items)
+        +--> FaqSection      reads faq (settings + items)
+        +--> ContactSection  reads contacts + site.sections.contact
+        +--> Footer          reads site.company + site.footer
+  vite plugin injectSeo reads site + faq at BUILD time for <head> tags and JSON-LD.
+
+6.6 Who talks to whom (interaction matrix)
+------------------------------------------
+  Trigger                         Handled by             Effect
+  ------------------------------  ---------------------  -------------------------------
+  Scroll position changes         useHeaderDetached      Header morphs (blend <-> detach)
+  Section crosses viewport mid    useActiveSection       Nav link gets gradient bar
+  Click nav link / CTA / logo     scrollToSection        Smooth scroll, hash updated
+  Click small service card        ServicesContext.open   Overlay animates card open
+  Click hero card                 openFromElsewhere      Scroll to Services, then open
+  Esc / scrim / cross button      ServicesContext.close  Card animates back, scroll unlocks
+  Hover testimonial queue         CSS (paused state)     Marquee pauses
+  Click FAQ question              FaqSection state       Accordion expands/collapses
+  prefers-reduced-motion          useReducedMotionPref   Animations simplified or off
+
+6.7 Stacking layers (z-index), back to front
+--------------------------------------------
+    0     page content and sections
+   -1     hero background blobs (inside hero's own stacking context)
+  1100    Header (theme.zIndex.appBar)
+  1200    Mobile drawer
+  1300    Service overlay: scrim + enlarged card (theme.zIndex.modal)
+  1500    Tooltips (contact icons)
+
+6.8 Page composition and scroll flow
+------------------------------------
+  - Section ids: home, services, testimonials, faq, contact. These are the #hash
+    anchors (yoursite.com/#faq works and scrolls on load).
+  - Hero: min-height 100svh and extends BEHIND the fixed header (its top padding
+    equals the header's attached height), which is what makes the blend possible.
+  - Sections alternate backgrounds subtly: Hero (base) -> Services (base) ->
+    Testimonials (bg.subtle) -> FAQ (base) -> Contact (bg.subtle) -> Footer (base)
+    with a hairline border-top. Alternation comes from SectionWrapper props, not
+    from hard-coded colors.
+  - Use svh/dvh (not vh) for full-height areas so mobile browser toolbars do not
+    cause jumps.
+
+
+================================================================================
+ 7. COMPONENT SPECIFICATIONS
+================================================================================
+
+--------------------------------------------------------------------------------
+ 7.1 HEADER   (components/header/Header.tsx, NavLinks.tsx, MobileDrawer.tsx)
+--------------------------------------------------------------------------------
+Purpose : brand + navigation, always reachable, morphs between "blended" and
+          "detached" (see 7.3 for the exact behavior).
+
+Layout (desktop >= md)
+    [ Logo ......................................  Home  Services  Testimonials  FAQ  Contact ]
+      left                                                              right
+  - Logo (left): image + optional wordmark from site.json. Click scrolls to top.
+    Logo SVG should use currentColor so it follows the highlight color.
+  - Nav (right): one text link per SECTIONS entry with showInNav = true. Nav
+    items are generated, never typed. Footer and header are never listed.
+  - Active link: text color text.primary (others text.secondary) + a 2px gradient
+    bar that slides under it (shared layoutId animation).
+  - Hover: text color to primary, bar fades in at 40%.
+
+Layout (mobile < md)
+    [ Logo ........................................................  (menu icon) ]
+  - Menu icon opens MobileDrawer (MUI Drawer, anchor right, width min(86vw,320px)).
+  - Drawer contains the logo, a close button, large nav links (same generated
+    list), selected state highlighted. Picking a link closes the drawer, then
+    scrolls.
+  - While the drawer is open the header bar shows its solid (detached) style.
+
+Implementation notes
+  - MUI AppBar position="fixed", elevation={0}, color="transparent". All visual
+    states are driven by one `detached` boolean (useHeaderDetached).
+  - Structure: AppBar (full width, handles outer padding) > Box "bar" (the visual
+    pill: max-width, radius, background, border, shadow, height) > Toolbar content.
+  - Landmarks: <header> element with <nav aria-label="Primary">.
+  - Keyboard: Tab order = skip link, logo, nav links, (menu button on mobile).
+    Active link has aria-current="location".
+
+--------------------------------------------------------------------------------
+ 7.2 HERO   (components/hero/*)
+--------------------------------------------------------------------------------
+Purpose : first impression + a "card show" of the services you offer.
+
+Layout (desktop >= md): two columns, vertically centered, min-height 100svh
+    +---------------------------------------------------------------+
+    | (header sits on top, transparent)                              |
+    |                                                                |
+    |  eyebrow chip                          [ stacked card deck ]   |
+    |  H1 headline (gradient phrase)         [ front card         ]  |
+    |  subheadline                           [  cards peeking     ]  |
+    |  [Explore our services] [Talk to us]   [   behind it        ]  |
+    |  trust line                            ( < ) o o o o ( > )     |
+    +---------------------------------------------------------------+
+  Column ratio 6/6 (text/deck). Mobile: single column, text first, the card show
+  becomes a horizontal swipe row underneath.
+
+Left column (all text from site.json > hero)
+  - Eyebrow: small pill with a tiny gradient dot + hero.eyebrow.
+  - H1 (the only h1 on the page): before + <GradientText>highlight</GradientText>
+    + after.
+  - Subheadline: body1, text.secondary, max-width ~540px.
+  - Primary CTA (solid black pill) and secondary CTA (outlined pill). Both use
+    SmartLink behavior (target = section id or URL).
+  - Trust line: small muted text (optional; omit the key to hide).
+
+HeroBackground
+  - Absolutely positioned, aria-hidden, pointer-events none, z-index below content.
+  - 2-3 blurred radial blobs of the ACCENT (gradient.glow, <= 22% alpha) placed
+    around the card show and top-left, drifting very slowly (20-30s loops using
+    transform only). Static when reduced motion is on.
+  - The background is the page base color + blobs, so the transparent header
+    reads as part of the same surface (this is the "blend").
+
+HeroCardDeck  (desktop; the "proper card show")
+  - Data: services view-models from the same join used by the Services section
+    (mini data), first hero.deck.maxCards items. Count is dynamic.
+  - Visual: cards stacked like a fanned deck. For stack position p = 0, 1, 2, 3
+    (front to back):
+        translate(p * 18px, p * 14px)  rotate(p * 2.2deg)  scale(1 - p * 0.05)
+        opacity (1 - p * 0.15)   z-index (N - p)
+    Only the first 4 positions render; deeper cards sit hidden behind.
+  - Card content (HeroServiceCard): icon tile, title, tagline, small arrow
+    (opens mini.link if present). Size ~ 380 x 240px, radius 24, shadow.card,
+    1px border.subtle.
+  - Motion: each card is keyed by service id. When the front index advances, every
+    card animates to its new slot with a spring (stiffness ~260, damping ~28), so
+    the front card slides to the back smoothly with no AnimatePresence needed.
+  - Autoplay: advance every hero.deck.autoplayMs (0 = off). Pauses on hover and
+    keyboard focus within the deck, and when reduced motion is on.
+  - Controls: prev/next icon buttons + dots (aria-labelled "Show card n of N").
+    Clicking a dot jumps to that card.
+  - Click on the FRONT card -> ServicesContext.openFromElsewhere(id): page scrolls
+    to Services and that card zooms open.
+  - Hover on the front card: lifts 4px, gradient hairline border glow.
+  - A11y: the deck is a region labelled "Our services"; only the front card is
+    focusable; non-front cards are aria-hidden. A visually hidden list repeats all
+    service names for screen readers.
+
+HeroCardStrip (mobile < md)
+  - Horizontal row, overflow-x auto, scroll-snap-type x mandatory, cards 78% width
+    with 16px gap, edge padding so the next card peeks (invites swiping).
+  - Same HeroServiceCard component and same click behavior. No autoplay.
+
+--------------------------------------------------------------------------------
+ 7.3 HEADER <-> HERO BLEND AND DETACH (the signature behavior)
+--------------------------------------------------------------------------------
+Goal: on first load (and whenever the user is at the very top) the header and the
+hero look like ONE surface. As soon as the user scrolls down, the header detaches
+into a floating bar.
+
+State machine (driven by useHeaderDetached)
+    ATTACHED  --(scrollY > 24)-->  DETACHED
+    DETACHED  --(scrollY <= 8)-->  ATTACHED
+  (two thresholds = hysteresis, so it never flickers at the boundary.)
+
+  Property            ATTACHED (blended)              DETACHED (floating)
+  ------------------  ------------------------------  ----------------------------
+  Outer padding       0                               12px top, 16px sides
+  Bar max-width       1440px (effectively full)       1120px, centered
+  Bar height          88px                            64px
+  Bar radius          0                               999px (pill)
+  Bar background      transparent                     bg.glass (base @ 72%)
+  Backdrop filter     none                            blur(16px) saturate(1.6)
+  Border              1px transparent                 1px border.subtle
+  Shadow              none                            shadow.card
+  Logo size           100%                            90%
+  Nav link size       15px                            14px
+
+  Transition: 320ms cubic-bezier(0.2, 0.8, 0.2, 1) on height, max-width, padding,
+  border-radius, background-color, border-color, box-shadow, backdrop-filter.
+  Animate NUMERIC values only (max-width 1440 -> 1120, not "none" -> value) so
+  the browser can interpolate them.
+
+How the blend is achieved
+  - AppBar is position: fixed (not sticky), so the hero can slide underneath it.
+  - Hero starts at the very top of the page and is padded by the ATTACHED header
+    height, so content is never hidden behind the header.
+  - In ATTACHED state the bar has NO background/border/shadow, so the hero
+    background (base + glows) shows straight through. No seam is visible.
+  - In DETACHED state the frosted-glass bar floats above whatever section is
+    beneath it; the glass tint is derived from base so it matches in any section.
+  - Returning to the top re-attaches (blends) automatically.
+
+Edge cases to handle
+  - Page loaded mid-scroll, or opened with #faq: initial state is computed from
+    the actual scroll position, not assumed to be "attached".
+  - Browser restores scroll after reload: re-evaluate on mount and on "pageshow".
+  - iOS overscroll at the top (negative scrollY): clamp to 0.
+  - Mobile drawer open: force the solid (detached) look and lock page scroll.
+  - Browsers without backdrop-filter: @supports not (backdrop-filter: blur(1px))
+    -> use background alpha(base, 0.94) instead.
+  - prefers-reduced-motion: states still change, transitions shortened to ~0ms.
+  - Header height constants (88 / 64) live in config/constants.ts and are used by
+    Header, Hero padding and every section's scroll-margin-top.
+
+--------------------------------------------------------------------------------
+ 7.4 SERVICES   (components/services/*)  - card grid + zoom-to-enlarge
+--------------------------------------------------------------------------------
+Purpose : show every service as a card; clicking a card enlarges it with a zoom
+          animation to reveal its detail, with a cross button to close it.
+
+Component hierarchy
+    ServicesSection
+      +-- SectionWrapper (id="services")
+           +-- SectionHeading (site.sections.services)
+           +-- Grid of ServiceCard x N            (N = services.length)
+    ServiceOverlay   (mounted once in SiteLayout, rendered in a Portal)
+      +-- AnimatePresence
+           +-- Scrim
+           +-- ServiceCardExpanded                 (only when a card is active)
+                +-- AccentStrip (4px brand gradient)
+                +-- CloseButton (cross)            (exists ONLY in this component)
+                +-- Header: icon, title, headline
+                +-- Body: description, highlights, tags, CTA button
+
+Grid behavior (automatic with any number of services)
+  - Flex-wrap, centered, gap 24px. Each card: flex 1 1 260px, max-width 360px.
+    4 cards -> one row of 4 on desktop, 2x2 on tablet, 1 column on phones.
+    5+ cards -> wraps; a lone last card is centered rather than stretched.
+  - Cards are rendered with services.map(...). No fixed count anywhere. Adding an
+    entry to services.mini.json (+ its full entry) adds a card; removing one
+    removes it and the grid re-flows.
+
+Small card (ServiceCard, mini data)
+  - Content: icon tile (48px rounded square, bg.subtle), title (h3), tagline
+    (text.secondary), a small circular "+" at the bottom right as an expand hint.
+  - NO cross button in the small state.
+  - Resting: 1px border.subtle, radius 24, shadow.card.
+  - Hover/focus: lifts 4px, border becomes a gradient hairline, "+" rotates 90deg.
+  - Is a real <button>-like element (MUI ButtonBase): focusable, Enter/Space
+    opens it, aria-haspopup="dialog", aria-expanded reflects state.
+  - Not expandable (no full entry): behaves as a link to mini.link instead.
+
+Enlarged card (ServiceCardExpanded, full data)
+  - Width min(760px, 100vw - 32px); max-height calc(100dvh - 48px) with internal
+    scroll; radius 28; centered in the viewport. On phones it becomes a large
+    sheet with 12px margins.
+  - Contents: top gradient strip; icon + title; headline (h2-ish); description
+    paragraph(s); highlights as a check-icon list; tags as chips; primary CTA
+    button (full.linkLabel -> full.link) with an arrow icon.
+  - Cross button: 40px circular IconButton, top-right, aria-label "Close".
+    Fades/scales in after the card finishes growing; fades out first on close.
+  - Dismiss options: cross button, Esc key, click on the scrim.
+
+The zoom animation (shared-element transition)
+  - Library: motion (layoutId). The small card's container and the enlarged card's
+    container share layoutId = `service-${id}`. Motion measures both and animates
+    position and size between them. Do the same for the icon (`icon-${id}`) and the
+    title (`title-${id}`) so they glide to their new positions instead of fading.
+  - Pattern (matches the library's documented gallery example): the grid card
+    ALWAYS renders its layoutId element; the overlay renders the enlarged element
+    with the same layoutId inside AnimatePresence when activeId is set. Motion
+    hands the visual over to the most recently mounted one, and back again on
+    close (so closing animates the card back to its exact grid slot).
+  - Sequence on OPEN (approx.)
+        0 ms     scrim fades in (200ms); body scroll locks
+        0-450ms  card springs from its grid rect to the centered rect
+        0-100ms  small-card extras (tagline, "+") fade out
+        150ms    detail content fades in and rises 8px (200ms)
+        250ms    cross button scales in (150ms)
+    On CLOSE: reverse order (cross first, then content, then the card springs back,
+    then the scrim fades and scroll unlocks).
+  - Spring: { type: "spring", stiffness: 260, damping: 28 } (tune by feel).
+  - Rules that avoid known pitfalls:
+      * Set borderRadius via the style prop on motion elements (not sx) so motion
+        can correct distortion during scaling.
+      * Never apply a CSS `transform` through sx on an element that motion is
+        animating. Do hover lift via `whileHover`, or on an inner child element.
+      * Add layout="position" to text children so text does not stretch mid-zoom.
+      * Page scroll must be locked without shifting layout (scrollbar-gutter).
+  - Reduced motion: no layout animation; simple 150ms fade/scale of the overlay.
+
+Focus and accessibility
+  - Overlay container: role="dialog", aria-modal="true", aria-labelledby = the
+    title id. Focus moves to the cross button on open; focus is trapped inside
+    (MUI's focus trap utility, to be verified against the pinned MUI version in
+    Phase 0; fallback: the small focus-trap library). On close, focus returns to
+    the card that opened it. Everything behind is inert/aria-hidden while open.
+
+--------------------------------------------------------------------------------
+ 7.5 TESTIMONIALS   (components/testimonials/*)  - infinite circular card queue
+--------------------------------------------------------------------------------
+Purpose : social proof as a continuously moving, endless queue of cards. The
+          direction of movement is controlled from testimonials.json.
+
+Card (TestimonialCard) - ONLY these three things, as requested
+  - Star rating (MUI Rating, readOnly, precision 0.5; filled = highlight)
+  - Short comment (max 4 lines, line-clamp)
+  - Name (bold, at the bottom)
+  Size 320 x ~200px (280px on phones), padding 24, radius 24, border.subtle.
+
+Marquee mechanics (TestimonialMarquee) - pure CSS, no library
+  - Structure:
+        <Viewport overflow hidden, edge fade mask>
+          <Track display flex, width max-content, animated>
+            <Set> card, card, card ... </Set>       original list
+            <Set aria-hidden> card, card ... </Set> exact duplicate
+          </Track>
+        </Viewport>
+  - Animation: keyframes translateX(0) -> translateX(-50%), linear, infinite.
+    Because the second Set is identical, jumping from -50% back to 0 is invisible,
+    giving a seamless circular queue.
+  - Each Set has padding-right equal to the gap, so the half-width is exact.
+  - Direction: settings.direction "left" -> animation-direction: normal;
+    "right" -> animation-direction: reverse.
+  - Speed: duration = secondsPerCard x cardsPerSet, so speed is constant no matter
+    how many testimonials exist.
+  - Few items: ensureMinLength repeats the list until each Set is wider than the
+    viewport (target: at least ~8 cards per Set) before duplicating.
+  - Pause: animation-play-state paused on hover and on :focus-within when
+    settings.pauseOnHover is true.
+  - Edge fade: mask-image linear-gradient(to right, transparent, black 8%, black
+    92%, transparent) so cards fade in/out at the edges (uses mask, not colored
+    overlays, so it works on any background color).
+  - Performance: only transform is animated; will-change: transform; the animation
+    pauses when the section is off-screen (IntersectionObserver).
+  - Reduced motion: no animation, no duplicate set; the row becomes a normally
+    scrollable, scroll-snap strip.
+  - A11y: the viewport is a region with aria-label "Customer testimonials"; the
+    duplicate Set is aria-hidden so screen readers read each testimonial once.
+
+--------------------------------------------------------------------------------
+ 7.6 FAQ   (components/faq/*)  - accordion
+--------------------------------------------------------------------------------
+  - MUI Accordion list inside a centered column (max-width 800px), 5 items from
+    faq.json (count dynamic).
+  - Each question row: question text (heading level h3) on the left; on the right
+    a circular 36px button-style icon showing "+" when collapsed, rotating to "-"
+    when expanded. The whole row is clickable (an expand button on every question).
+  - Answer panel uses MUI Collapse (250ms) with unmountOnExit so hidden answers
+    are not focusable and are skipped by screen readers.
+  - Styling: no card shadows; rows separated by 1px border.subtle lines; expanded
+    row gets a subtle bg.subtle tint.
+  - State: FaqSection holds expandedIds. allowMultipleOpen=false -> open set is
+    replaced; true -> toggled independently. defaultOpenId sets initial state.
+  - Keyboard: Enter/Space toggles; MUI wires aria-expanded and aria-controls.
+  - SEO: faq.json is also emitted as FAQPage JSON-LD in <head> at build time
+    (vite-plugins/injectSeo.ts).
+
+--------------------------------------------------------------------------------
+ 7.7 CONTACT   (components/contact/*)
+--------------------------------------------------------------------------------
+  - Centered column: eyebrow, title, subtitle, then ONE centered row of circular
+    icon links (from contacts.json). No form.
+  - ContactIconLink: 56px circle (48px on phones), 1px border.strong, icon in
+    highlight. Hover/focus: fills with highlight, icon turns base, lifts 3px, soft
+    accent glow (alpha(accent, .25) shadow). MUI Tooltip shows the label.
+  - Each link is a real <a> using SmartLink: mailto:/tel: normal; http(s) opens in a
+    new tab with rel="noopener noreferrer". aria-label = item.label.
+  - Layout: flex, justify-content center, gap 16-20px, flex-wrap enabled so six
+    icons stay on one line on all but very narrow screens.
+  - Count dynamic: add/remove entries in contacts.json.
+
+--------------------------------------------------------------------------------
+ 7.8 FOOTER   (components/footer/Footer.tsx)
+--------------------------------------------------------------------------------
+  - Simple and quiet: 1px top border, base background, vertical padding 32px.
+  - One centered line (stacks on mobile): small logo/wordmark + "(c) {year}
+    {company.name}. {footer.text}". Year = new Date().getFullYear().
+  - <footer> landmark. No navigation links (the nav already covers the page).
+
+--------------------------------------------------------------------------------
+ 7.9 SHARED COMPONENTS
+--------------------------------------------------------------------------------
+  SectionWrapper   <section id aria-labelledby>; Container; vertical padding;
+                   scroll-margin-top; optional `tone` ("base" | "subtle").
+  SectionHeading   eyebrow (overline), h2 (id used by aria-labelledby), subtitle.
+  Reveal           motion wrapper: fades up 16px when 20% visible, once. Skipped on
+                   reduced motion. Used on headings and card groups (not on
+                   everything; restraint keeps it classy).
+  GradientText     span with background-clip: text using gradient.brand.
+  Logo             image/SVG + wordmark per site.json; links to #home.
+  DynamicIcon      icon from registry key with fallback.
+  SmartLink        link component described in 6.4.
+  ErrorBoundary    wraps each section so one failure cannot blank the page.
+
+
+================================================================================
+ 8. MOTION AND INTERACTION CATALOG
+================================================================================
+  Element                  Trigger        Motion                         Duration
+  -----------------------  -------------  -----------------------------  --------
+  Header morph             scroll         padding/size/radius/bg/blur    320ms
+  Nav active bar           section change slides between links (layoutId) 250ms
+  Mobile drawer            tap            MUI Drawer slide               225ms
+  Hero blobs               always         slow drift (transform only)    20-30s
+  Hero card deck           autoplay/tap   spring reordering              ~450ms
+  Section headings/cards   scroll in view fade + rise 16px (once)        500ms
+  Service card hover       hover/focus    lift 4px, gradient hairline    200ms
+  Service card enlarge     click          shared-element spring zoom     ~450ms
+  Overlay content          after enlarge  fade + rise 8px                200ms
+  Cross button             after enlarge  scale/fade in                  150ms
+  Testimonial queue        always         linear marquee translateX      loop
+  FAQ accordion            click          Collapse + icon rotate         250ms
+  Contact icon hover       hover/focus    lift 3px, fill, glow           180ms
+  Easing default           cubic-bezier(0.2, 0.8, 0.2, 1)
+
+  Rules
+  - Animate transform and opacity wherever possible (cheap on the GPU).
+  - Do not animate box-shadow on many elements; fade a pseudo-element instead.
+  - Respect prefers-reduced-motion everywhere: no autoplay, no marquee, no layout
+    animation, no parallax; keep only instant state changes and short fades.
+  - Motion should explain the interface (where did this card come from?), never
+    decorate for its own sake.
+
+
+================================================================================
+ 9. RESPONSIVE BEHAVIOR
+================================================================================
+  Breakpoints (MUI defaults): xs 0 | sm 600 | md 900 | lg 1200 | xl 1536
+
+  Area            xs / sm (phones)             md (tablet)         lg+ (desktop)
+  --------------  ---------------------------  ------------------  ----------------
+  Header          logo + hamburger + drawer    full nav            full nav
+  Detached bar    full width minus 16px        pill, 1120px max    pill, 1120px max
+  Hero            1 column, text then swipe    2 columns           2 columns, deck
+                  row of cards                 (deck)
+  Services grid   1 column                     2 columns           up to 4 per row
+  Enlarged card   near full-screen sheet       760px centered      760px centered
+  Testimonials    280px cards                  320px cards         320px cards
+  FAQ             full width                   800px column        800px column
+  Contact icons   48px, wrap if needed         56px, one row       56px, one row
+  Section padding 64px vertical                80px                96px
+
+  Test widths: 360, 390, 414, 768, 1024, 1280, 1440, 1920 and a 2560 ultra-wide.
+  Also test landscape phones (short viewports: the hero must not clip content).
+  Hero uses min-height (not height) so tall content on short screens still fits.
+
+
+================================================================================
+ 10. ACCESSIBILITY (target: WCAG 2.2 AA)
+================================================================================
+  - Semantics: one <h1> (hero), each section has an <h2>, cards/questions use <h3>.
+    Landmarks: <header>, <nav aria-label="Primary">, <main id="main">, <footer>.
+    Skip-to-content link is the first focusable element.
+  - Contrast: text.primary on base is near 21:1. text.secondary (64%) and muted
+    (45%) must still reach 4.5:1 for body text; verify when you change colors.
+    Purple is decorative only (never the sole carrier of meaning or text color on
+    small text). Add a unit test that computes contrast for the derived text tokens
+    against bg.default and bg.subtle and fails below 4.5:1 (so changing the 3 hex
+    codes cannot silently break readability).
+  - Keyboard: every interactive element reachable and operable; visible focus ring
+    (2px accent outline, 3px offset); no keyboard traps except the intentional
+    focus trap inside the open service dialog (Esc exits).
+  - Dialog: role="dialog", aria-modal, labelled by its title, focus moves in on
+    open and returns to the opener on close.
+  - Screen readers: decorative blobs/gradients aria-hidden; the duplicated
+    testimonial set aria-hidden; icon-only buttons (contact icons, cross, menu,
+    deck arrows) have aria-labels; star ratings expose "4.5 out of 5 stars".
+  - Motion: prefers-reduced-motion honored (Section 8). Autoplaying content (hero
+    deck) pauses on hover/focus and has visible prev/next controls.
+  - Touch targets >= 44x44px (contact icons, FAQ toggles, deck controls).
+  - Links that open new tabs use rel="noopener noreferrer"; icon links name the
+    destination via aria-label.
+  - Automated checks: eslint-plugin-jsx-a11y, axe (via vitest-axe or Playwright),
+    Lighthouse accessibility >= 95. Manual pass: keyboard-only and one screen
+    reader (VoiceOver or NVDA).
+
+
+================================================================================
+ 11. PERFORMANCE AND SEO
+================================================================================
+Performance targets (mobile, Lighthouse): Performance >= 90, LCP < 2.5s,
+CLS < 0.05, INP < 200ms, initial JS (gzipped) ideally < 200KB.
+
+  - Bundle: import MUI icons individually; use LazyMotion + domMax (features
+    loaded once); dev-only StyleGuide excluded from production via
+    import.meta.env.DEV; code-split (React.lazy) the below-the-fold sections only
+    if the bundle target is missed.
+  - Fonts: self-hosted variable fonts, latin subset only, font-display swap,
+    preload the body font, size-adjust fallback to reduce layout shift.
+  - Rendering: hero text is plain HTML/CSS (fast LCP). backdrop-filter only on the
+    small header bar (never on large areas). Marquee animates transform only.
+  - Images: none heavy in v1 (icons are SVG). If photos/logos are added: explicit
+    width/height, modern formats (AVIF/WebP), loading="lazy" below the fold.
+  - Caching: Vercel serves /assets/* with immutable long-term cache (hashed file
+    names); HTML is revalidated.
+
+SEO (single page, static build)
+  - vite-plugins/injectSeo.ts reads site.json (+ faq.json) at BUILD time and writes
+    into index.html: <title>, meta description, canonical, Open Graph and Twitter
+    tags, and JSON-LD for Organization and FAQPage. Crawlers that do not run
+    JavaScript still see this. Single source of truth: edit site.json only.
+  - favicon.svg + apple-touch-icon, og-image.png (1200x630), robots.txt, theme-color
+    meta (set from BRAND.base).
+  - Semantic headings, descriptive link text, alt text for the logo.
+  - If SEO becomes a priority later (multiple pages, blog), the components port to
+    Next.js with minimal change thanks to the data/component separation.
+
+
+================================================================================
+ 12. TOOLING, CODE QUALITY AND TESTING
+================================================================================
+12.1 Scripts (package.json)
+    "dev":              "vite"
+    "validate:content": "tsx scripts/validate-content.ts"
+    "prebuild":         "npm run validate:content"
+    "build":            "tsc -b && vite build"
+    "preview":          "vite preview"
+    "typecheck":        "tsc --noEmit -p tsconfig.app.json"
+    "lint":             "eslint ."
+    "format":           "prettier --write ."
+    "test":             "vitest run"
+    "test:e2e":         "playwright test"   (optional)
+
+12.2 TypeScript
+  - "strict": true, "noUncheckedIndexedAccess": true, "resolveJsonModule": true,
+    path alias "@/*" -> "src/*" (mirrored in vite.config.ts).
+  - No `any`. JSON is only ever consumed through the validated data/ layer.
+
+12.3 ESLint / Prettier
+  - typescript-eslint recommended + react-hooks + jsx-a11y.
+  - Custom rule: forbid hex colors outside src/theme/colors.ts (see 3.7).
+  - Forbid importing "@/content/*.json" anywhere except src/data/ (so nothing
+    bypasses validation).
+  - Prettier: single quotes, 100 columns, trailing commas.
+
+12.4 Unit tests (Vitest)
+  - tokens: given BRAND, every derived token is a valid color; changing BRAND
+    changes derived tokens; contrast checks pass (Section 10).
+  - schemas/loaders: valid fixtures parse; invalid items are dropped with a
+    console error; unknown icon -> fallback; mini/full join rules table (5.3) cases.
+  - useHeaderDetached: attach/detach thresholds and hysteresis (mock scrollY and
+    scroll events); correct initial state when mounted mid-page.
+  - utils: isExternal, linkProps, ensureMinLength, mix().
+  - TestimonialMarquee: direction "left"/"right" -> expected animation-direction;
+    duration scales with card count; reduced motion -> no animation.
+
+12.5 Component tests (React Testing Library)
+  - Services: renders N cards for N entries; add/remove an entry -> count changes;
+    clicking a card opens the dialog with full content; the cross button exists
+    ONLY while open; Esc and scrim click close; focus returns to the card.
+  - FAQ: toggle expands/collapses; allowMultipleOpen true/false behavior;
+    defaultOpenId honored.
+  - Contact: renders one link per entry with correct href/target/rel.
+  - Header: nav lists exactly the showInNav sections; no header/footer entries.
+
+12.6 End-to-end smoke (Playwright, optional but recommended)
+  - Load page: header transparent. Scroll 300px: header detached (rounded, inset).
+    Scroll back to top: blended again.
+  - Click each nav item: URL hash changes, correct section lands below the header.
+  - Open and close a service card via click, keyboard and Esc.
+  - Viewport checks at 390px and 1440px; axe scan with zero serious violations.
+
+12.7 Git workflow
+  - Branches: main (production) + short-lived feature branches. Each branch/PR gets
+    an automatic Vercel preview URL. Conventional commit messages (feat:, fix:,
+    content:). CI (GitHub Actions or Vercel build) runs typecheck, lint, test,
+    validate:content.
+
+
+================================================================================
+ 13. DEPLOYMENT ON VERCEL
+================================================================================
+Setup (one time)
+  1. Push the repo to GitHub/GitLab/Bitbucket.
+  2. Vercel dashboard > Add New Project > import the repo. Framework preset:
+     Vite (auto-detected). Build command: npm run build. Output directory: dist.
+  3. Node version: set to the LTS used locally (Project Settings > General, or
+     "engines" in package.json).
+  4. Deploy. Production = pushes to main. Every other branch/PR = preview URL.
+  5. Domain (later): Project Settings > Domains > add yours; Vercel provisions HTTPS.
+  Do step 1-4 EARLY (Phase 0) with the empty shell to catch environment issues
+  before real work exists.
+
+vercel.json
+    {
+      "$schema": "https://openapi.vercel.sh/vercel.json",
+      "framework": "vite",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist",
+      "rewrites": [ { "source": "/(.*)", "destination": "/index.html" } ],
+      "headers": [
+        { "source": "/assets/(.*)",
+          "headers": [ { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" } ] },
+        { "source": "/(.*)",
+          "headers": [
+            { "key": "X-Content-Type-Options", "value": "nosniff" },
+            { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+            { "key": "X-Frame-Options", "value": "DENY" }
+          ] }
+      ]
+    }
+  The catch-all rewrite is harmless today (Vercel serves real files first) and
+  means client-side routes will work if you add a router later.
+
+Environment variables: none needed in v1. If added later, they must be prefixed
+VITE_ to be exposed to the browser; never put secrets in a front-end project.
+
+Optional: @vercel/analytics and @vercel/speed-insights (one component each) for
+privacy-friendly traffic and Web Vitals data.
+
+Release flow for content changes (what you will do most often)
+    edit a JSON file -> commit -> push -> Vercel validates + builds -> preview URL
+    -> merge to main -> production updates in about a minute.
+
+
+================================================================================
+ 14. BUILD ROADMAP (PHASES, TASKS, DEFINITION OF DONE)
+================================================================================
+Rough effort for one experienced developer: 7-9 working days in total.
+
+PHASE 0 - Bootstrap and early deploy (0.5 day)
+  Tasks : create the Vite React-TS project; install dependencies (Section 2); set
+          strict tsconfig, "@" alias, ESLint, Prettier, .nvmrc; add the hex-color
+          lint rule; create folders (Section 4); connect to Vercel and deploy the
+          empty shell; verify the MUI focus-trap utility exists in the pinned
+          version (used by the service dialog).
+  Done  : `npm run dev/build/lint/typecheck` pass; a live Vercel URL exists.
+
+PHASE 1 - Theme and design tokens (0.5-1 day)
+  Tasks : colors.ts, tokens.ts (with mix()), typography.ts, components.ts,
+          theme.ts, mui.d.ts, AppThemeProvider, GlobalStyles; dev-only StyleGuide.
+  Done  : editing ONLY the 3 hex codes visibly re-colors the StyleGuide
+          (including gradients); token and contrast unit tests pass.
+
+PHASE 2 - Content and data layer (0.5-1 day)
+  Tasks : write all six JSON files with the sample copy from Section 5;
+          schemas.ts, types.ts, loaders.ts (join rules), index.ts;
+          iconRegistry.ts; scripts/validate-content.ts; prebuild hook.
+  Done  : validation passes; deliberately broken fixtures fail with clear messages;
+          loader unit tests pass.
+
+PHASE 3 - Layout shell, registry and header (1 day)
+  Tasks : sections.ts registry, SiteLayout, SectionWrapper, SectionHeading,
+          Reveal, Logo, SmartLink, scroll utils, useHeaderDetached,
+          useActiveSection, Header + NavLinks + MobileDrawer, Footer (simple),
+          skip link, placeholder sections.
+  Done  : nav generated from the registry; smooth scroll lands correctly under the
+          header; header blends at top and detaches/re-attaches without flicker;
+          mobile drawer works; hash links work on load.
+
+PHASE 4 - Hero (1 day)
+  Tasks : Hero layout and copy, GradientText, HeroBackground, HeroServiceCard,
+          HeroCardDeck (stack, autoplay, controls), HeroCardStrip (mobile).
+  Done  : header and hero look like one surface at the top; deck cycles smoothly,
+          pauses on hover; works with 1, 4 and 8 services; mobile swipe row works.
+
+PHASE 5 - Services grid and zoom overlay (1.5 days)  [highest-risk phase]
+  Tasks : ServicesContext, useScrollLock, ServiceCard, ServicesSection grid,
+          ServiceOverlay, ServiceCardExpanded (cross button), shared layoutId
+          animation, focus management, reduced-motion path, hero -> open flow.
+  Done  : card zooms from its exact grid position and returns to it on close;
+          cross exists only when enlarged; Esc/scrim/cross all close; no layout
+          shift on scroll lock; adding/removing a JSON entry changes the grid with
+          no code changes.
+
+PHASE 6 - Testimonials queue (0.5 day)
+  Tasks : TestimonialCard, TestimonialMarquee (CSS keyframes, duplicate set,
+          edge mask, pause, ensureMinLength), settings wiring.
+  Done  : seamless loop (no visible jump); flipping "direction" in JSON reverses
+          travel; works with 2 and 20 testimonials; reduced-motion fallback works.
+
+PHASE 7 - FAQ and Contact (0.5 day)
+  Tasks : FaqSection/FaqItem (+/- toggle, settings), ContactSection/
+          ContactIconLink (tooltips, SmartLink hrefs).
+  Done  : accordion behaviors match settings; every contact icon opens the right
+          target; counts follow the JSON.
+
+PHASE 8 - Polish, QA, accessibility, SEO (1 day)
+  Tasks : responsive pass at all test widths; keyboard + screen-reader pass; axe and
+          Lighthouse; injectSeo plugin; og-image/favicon; error boundaries; empty
+          states; cross-browser check (Chrome, Safari incl. iOS, Firefox, Edge).
+  Done  : Section 15 checklist all ticked; Lighthouse targets met.
+
+PHASE 9 - Launch and handover (0.5 day)
+  Tasks : replace placeholders (Section 18); custom domain; production deploy;
+          README with a "How to edit content/colors" guide (mirrors Section 17).
+  Done  : live on the production domain; you can change content and colors
+          unaided using the README.
+
+
+================================================================================
+ 15. REQUIREMENTS TRACEABILITY (YOUR 9 POINTS)
+================================================================================
+ #  Requirement                                  Where satisfied              Acceptance test
+ -- -------------------------------------------  ---------------------------  ------------------------
+ 1  Header+hero blended at load/top; detach       7.3, useHeaderDetached,      Load: transparent, no
+    while scrolling down                          Header, Hero padding         seam. Scroll 300px:
+                                                                               floating pill. Back to
+                                                                               top: blends again.
+ 2  3-color scheme (main/white, black highlight,  3.1-3.7, colors.ts, tokens   Change only the 3 hex
+    small purple gradients), central variables                                 codes: whole UI (incl.
+                                                                               gradients) updates;
+                                                                               lint finds no stray hex.
+ 3  Hero has a proper card show of services       7.2 HeroCardDeck/Strip       Deck shows services from
+                                                                               the JSON, cycles, opens
+                                                                               the matching service.
+ 4  Header: logo left; right-side links to every  7.1, 6.2 registry            Nav lists exactly the
+    section except header/footer                                               showInNav sections; each
+                                                                               scrolls correctly.
+ 5  Services: card grid; click zooms and enlarges 7.4, 5.3 joined JSON         Zoom + detail view; cross
+    with header+detail; cross only when enlarged;                              only when enlarged; 4
+    4 services; full + mini JSON; auto grow/shrink;                            cards now; add/remove
+    link field                                                                 JSON entry changes grid;
+                                                                               link buttons navigate.
+ 6  Testimonials: infinite circular card queue,   7.5, testimonials.json       Seamless loop; flipping
+    direction from JSON; cards = name, stars,     settings.direction           direction reverses it;
+    short comment                                                              cards show only 3 things.
+ 7  FAQ: 5 questions, accordion with a button on  7.6, faq.json                Five items; toggle button
+    each, content from JSON                                                    on each; edits to JSON
+                                                                               appear on the page.
+ 8  Contact: simple, centered icon line, hrefs    7.7, contacts.json           Icons centered in one
+    from JSON                                                                  row; hrefs from JSON.
+ 9  Footer: normal and simple                     7.8                          One quiet line with
+                                                                               auto year.
+ +  React + MUI + TypeScript, hosted on Vercel    Sections 2, 13               Live Vercel URL; strict
+                                                                               TS builds clean.
+ +  Sample text based on your business            Section 5                    No lorem ipsum anywhere.
+
+
+================================================================================
+ 16. RISKS AND MITIGATIONS
+================================================================================
+  Risk                                       Likelihood  Mitigation
+  -----------------------------------------  ----------  ----------------------------------
+  Card zoom glitches (distorted text/radius, Medium      Follow the rules in 7.4 (inline
+  jumps on scroll lock)                                  borderRadius, layout="position",
+                                                         no sx transforms, scrollbar-gutter).
+                                                         Build this phase early/isolated.
+  Typo in a JSON file breaks the page        High        Zod validation, prebuild check,
+                                                         per-section error boundaries.
+  Header flicker near the scroll threshold   Medium      Two-threshold hysteresis, rAF
+                                                         throttling, tested hook.
+  Marquee visibly jumps or leaves gaps       Medium      Exact duplicate set, padding-right
+                                                         = gap, ensureMinLength for few items.
+  Colors changed to a combination with poor  Medium      Contrast unit test on derived
+  contrast                                               tokens; StyleGuide for quick review.
+  Safari/iOS quirks (backdrop-filter, 100vh, Medium      svh/dvh units, @supports fallback,
+  overscroll, scroll-end event)                          clamp negative scroll, fallback
+                                                         timer instead of relying on scrollend.
+  Bundle grows (MUI + motion)                Low-Med     Per-icon imports, LazyMotion, bundle
+                                                         visualizer, lazy-load if needed.
+  Placeholder content shipped by accident    Medium      Section 18 checklist; Phase 9 gate.
+  Service page links not ready               Certain     Default "#contact"; empty "" hides
+                                                         the link affordance.
+  MUI major-version API differences (Grid,   Low         Pin versions; confirm APIs in Phase 0.
+  Accordion slots)
+
+
+================================================================================
+ 17. MAINTENANCE CHEAT SHEET ("HOW DO I CHANGE X?")
+================================================================================
+  Change the brand colors
+      -> src/theme/colors.ts: edit the 3 hex codes. Nothing else.
+  Add a service
+      -> Add an object (same new id) to BOTH services.mini.json and
+         services.full.json. Card appears in the grid and the hero show.
+  Remove a service
+      -> Delete its object from services.mini.json (and from services.full.json to
+         keep the files tidy). Grid re-flows automatically.
+  Point a service to its own page
+      -> Set "link" in services.full.json (the button inside the enlarged card) and
+         services.mini.json (hero arrow / fallback). Use a full URL or a /path.
+  Add or change a testimonial
+      -> testimonials.json > items. Add { id, name, rating, comment }.
+  Reverse the testimonial direction or change its speed
+      -> testimonials.json > settings.direction ("left" | "right"),
+         settings.secondsPerCard (smaller = faster).
+  Edit FAQs
+      -> faq.json > items. Change settings.allowMultipleOpen / defaultOpenId.
+  Edit contact icons or links
+      -> contacts.json > items. Use an icon key that exists in iconRegistry.ts.
+  Use a new icon
+      -> import it once in src/config/iconRegistry.ts and add a key, then use that
+         key in any JSON file.
+  Change company name, logo, hero text, section titles, footer text
+      -> site.json (logo file: public/logo.svg; use currentColor in the SVG).
+  Hide "Home" from the nav or reorder sections
+      -> src/config/sections.ts (showInNav / array order).
+  Change fonts
+      -> constants at the top of src/theme/typography.ts (+ install the new
+         @fontsource package).
+  Change header size or the point where it detaches
+      -> src/config/constants.ts (header heights, detach/attach thresholds).
+  Add a whole new section (e.g. Pricing)
+      -> create the component, add one line to sections.ts, add its copy to
+         site.json. Nav, scroll-spy and layout pick it up automatically.
+  Publish a change
+      -> commit and push; Vercel validates, builds and deploys.
+
+
+================================================================================
+ 18. OPEN QUESTIONS AND PLACEHOLDERS TO REPLACE
+================================================================================
+Things I need from you (or you replace later). None block the start of the build.
+
+  [ ] Company name (currently "Your Company") and tagline.
+  [ ] Logo file. An SVG is ideal (single color so it follows the theme). Until then
+      a text wordmark with a small gradient dot is used.
+  [ ] Real contact details: email, phone, WhatsApp number, LinkedIn, Instagram,
+      GitHub or other links (all hrefs in contacts.json are placeholders).
+  [ ] Real service page URLs for each service "link" (currently "#contact").
+  [ ] Real testimonials with permission to use names (current ones are invented
+      samples and must not go live as-is).
+  [ ] Confirm the nav should include "Home" (hero) or not.
+  [ ] Fonts: happy with Plus Jakarta Sans + Inter, or do you prefer another style
+      (for example a serif for headlines for a more editorial feel)?
+  [ ] Confirm the exact purple (#7C3AED is a proposal) and black (#0A0A0A).
+  [ ] Custom domain name for later.
+  [ ] Analytics wanted (Vercel Analytics, Google Analytics, none)?
+  [ ] Future plans worth designing for: a contact form, languages for your global
+      clients (the JSON files can become one set per language), a CMS, a blog or
+      individual service pages.
+
+  Pre-launch checklist (Phase 9 gate)
+  [ ] No "Your Company", "example", "yourcompany" or placeholder phone numbers left
+  [ ] All service links, contact hrefs and social URLs tested by clicking them
+  [ ] Sample testimonials replaced or removed
+  [ ] og-image, favicon, title and description reviewed in site.json
+  [ ] Lighthouse: Performance >= 90, Accessibility >= 95, SEO >= 95
+  [ ] Keyboard-only walkthrough completed; reduced-motion mode checked
+  [ ] Tested on a real iPhone and an Android phone
+
+================================================================================
+ END OF PLAN
+================================================================================
