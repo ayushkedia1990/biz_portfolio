@@ -1,0 +1,68 @@
+{
+  "services": [
+    {
+      "id": "ai-products",
+      "title": "AI Product Development",
+      "headline": "Turn your idea into a production-ready AI product.",
+      "description": "We design, build and ship AI-powered products for companies around the world, from LLM-based copilots and recommendation engines to computer-vision and forecasting tools. Our team covers discovery, model selection, data pipelines, evaluation and deployment, so you receive a dependable product instead of a demo.",
+      "highlights": [
+        "Product discovery and AI feasibility assessment",
+        "LLM apps, copilots, vision and predictive models",
+        "Evaluation, monitoring and continuous improvement",
+        "Secure cloud deployment with documentation and handover"
+      ],
+      "tags": ["LLMs", "Computer Vision", "Predictive Analytics"],
+      "icon": "Psychology",
+      "link": "#contact",
+      "linkLabel": "Start an AI project"
+    },
+    {
+      "id": "automation",
+      "title": "Business Automation",
+      "headline": "Give your team their time back.",
+      "description": "We map how your business actually runs, then automate the repetitive parts: document processing, data entry, reporting, approvals, lead routing and system-to-system syncing. Every workflow is built with monitoring and clear fallbacks, so it keeps running when real-world data gets messy.",
+      "highlights": [
+        "Workflow audit and automation roadmap",
+        "Integrations across CRMs, ERPs, email, chat and databases",
+        "AI-assisted document and data extraction",
+        "Dashboards, alerts and error handling built in"
+      ],
+      "tags": ["Workflows", "Integrations", "Document AI"],
+      "icon": "AutoMode",
+      "link": "#contact",
+      "linkLabel": "Automate my workflow"
+    },
+    {
+      "id": "conversational-ai",
+      "title": "AI Agents & Chatbots",
+      "headline": "Assistants your customers and team will actually use.",
+      "description": "We build conversational agents for support, sales and internal knowledge, trained on your own content and connected to your tools. They answer accurately, hand over to humans when needed, and work across channels and languages so clients in any region get the same quality of service.",
+      "highlights": [
+        "Website, WhatsApp and in-app chat assistants",
+        "Knowledge-base search grounded in your documents",
+        "Hand-off to human agents with full context",
+        "Multilingual support and conversation analytics"
+      ],
+      "tags": ["Agents", "Chatbots", "Multilingual"],
+      "icon": "SmartToy",
+      "link": "#contact",
+      "linkLabel": "Build my assistant"
+    },
+    {
+      "id": "web-development",
+      "title": "Websites & Web Apps",
+      "headline": "Beautiful, fast websites that are ready to grow.",
+      "description": "We design, build and deploy websites and web applications for clients across the globe, from polished marketing sites to full platforms. You get responsive design, clean code, performance and accessibility best practices, and managed deployment with ongoing support.",
+      "highlights": [
+        "Custom design and responsive front-end development",
+        "Web apps with dashboards, logins and AI features",
+        "Hosting, CI/CD, domains and performance tuning",
+        "Maintenance, analytics and ongoing support"
+      ],
+      "tags": ["React", "Design", "Deployment"],
+      "icon": "Language",
+      "link": "#contact",
+      "linkLabel": "Plan my website"
+    }
+  ]
+}

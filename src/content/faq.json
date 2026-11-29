@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "allowMultipleOpen": false,
+    "defaultOpenId": "faq-1"
+  },
+  "items": [
+    {
+      "id": "faq-1",
+      "question": "What kinds of AI products and automation do you build?",
+      "answer": "We build custom AI products such as copilots, chat and voice assistants, document-processing tools and predictive models, plus automation that connects your existing systems. If you can describe the problem, we can usually scope a practical solution."
+    },
+    {
+      "id": "faq-2",
+      "question": "Do you work with clients in different countries and time zones?",
+      "answer": "Yes. We work with clients in many regions and schedule overlap hours, shared project boards and regular written updates so every project moves forward smoothly, wherever you are."
+    },
+    {
+      "id": "faq-3",
+      "question": "How long does a typical project take?",
+      "answer": "Websites often take two to six weeks. Automation projects typically take three to eight weeks, and custom AI products depend on scope. After a short discovery call we give you a clear timeline and milestones."
+    },
+    {
+      "id": "faq-4",
+      "question": "How do you handle data privacy and security?",
+      "answer": "We follow the principle of least access, encrypt data in transit and at rest, and can work under NDAs and your compliance requirements. We will also advise on where your data should and should not be sent to third-party AI services."
+    },
+    {
+      "id": "faq-5",
+      "question": "Can you also design, build and deploy our website?",
+      "answer": "Absolutely. We handle design, development, hosting and deployment, and can add AI features such as chat assistants or smart search. We also offer ongoing maintenance and support after launch."
+    }
+  ]
+}

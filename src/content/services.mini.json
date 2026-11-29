@@ -1,0 +1,32 @@
+{
+  "services": [
+    {
+      "id": "ai-products",
+      "title": "AI Product Development",
+      "tagline": "Custom AI products, from idea to launch.",
+      "icon": "Psychology",
+      "link": "#contact"
+    },
+    {
+      "id": "automation",
+      "title": "Business Automation",
+      "tagline": "Replace repetitive work with reliable workflows.",
+      "icon": "AutoMode",
+      "link": "#contact"
+    },
+    {
+      "id": "conversational-ai",
+      "title": "AI Agents & Chatbots",
+      "tagline": "Assistants that support, sell and answer 24/7.",
+      "icon": "SmartToy",
+      "link": "#contact"
+    },
+    {
+      "id": "web-development",
+      "title": "Websites & Web Apps",
+      "tagline": "Fast, modern sites designed, built and deployed.",
+      "icon": "Language",
+      "link": "#contact"
+    }
+  ]
+}

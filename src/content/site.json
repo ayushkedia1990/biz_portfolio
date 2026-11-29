@@ -1,0 +1,67 @@
+{
+  "company": {
+    "name": "Your Company",
+    "tagline": "AI products & automation",
+    "logo": {
+      "src": "/logo.svg",
+      "alt": "Your Company logo",
+      "showWordmark": true
+    }
+  },
+  "seo": {
+    "title": "Your Company | AI Products, Automation & Web Development",
+    "description": "We build AI products, automation and websites for businesses around the world."
+  },
+  "hero": {
+    "navLabel": "Home",
+    "eyebrow": "AI products & automation",
+    "headline": {
+      "before": "We build ",
+      "highlight": "intelligent products",
+      "after": " and automation for businesses worldwide."
+    },
+    "subheadline": "From custom AI products to automated workflows and high-performance websites, we help teams in every part of the world work smarter and grow faster.",
+    "primaryCta": {
+      "label": "Explore our services",
+      "target": "services"
+    },
+    "secondaryCta": {
+      "label": "Talk to us",
+      "target": "contact"
+    },
+    "trustLine": "Trusted by teams across the globe",
+    "deck": {
+      "autoplayMs": 4500,
+      "maxCards": 5
+    }
+  },
+  "sections": {
+    "services": {
+      "navLabel": "Services",
+      "eyebrow": "What we do",
+      "title": "Intelligent solutions, built end to end",
+      "subtitle": "Select any card to see what is included."
+    },
+    "testimonials": {
+      "navLabel": "Testimonials",
+      "eyebrow": "Kind words",
+      "title": "Loved by clients worldwide",
+      "subtitle": "A few notes from teams we have built with."
+    },
+    "faq": {
+      "navLabel": "FAQ",
+      "eyebrow": "Good to know",
+      "title": "Frequently asked questions",
+      "subtitle": "Can't find your answer? Reach out and we will help."
+    },
+    "contact": {
+      "navLabel": "Contact",
+      "eyebrow": "Get in touch",
+      "title": "Let's build something intelligent",
+      "subtitle": "Pick the channel that suits you best."
+    }
+  },
+  "footer": {
+    "text": "All rights reserved."
+  }
+}

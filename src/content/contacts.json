@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "id": "email",
+      "label": "Email",
+      "icon": "Email",
+      "href": "mailto:hello@yourcompany.com"
+    },
+    {
+      "id": "phone",
+      "label": "Phone",
+      "icon": "Phone",
+      "href": "tel:+10000000000"
+    },
+    {
+      "id": "whatsapp",
+      "label": "WhatsApp",
+      "icon": "WhatsApp",
+      "href": "https://wa.me/10000000000"
+    },
+    {
+      "id": "linkedin",
+      "label": "LinkedIn",
+      "icon": "LinkedIn",
+      "href": "https://www.linkedin.com/company/your-company"
+    },
+    {
+      "id": "instagram",
+      "label": "Instagram",
+      "icon": "Instagram",
+      "href": "https://www.instagram.com/your-company"
+    },
+    {
+      "id": "github",
+      "label": "GitHub",
+      "icon": "GitHub",
+      "href": "https://github.com/your-company"
+    }
+  ]
+}

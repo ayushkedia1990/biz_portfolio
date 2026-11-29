@@ -1,0 +1,45 @@
+{
+  "settings": {
+    "direction": "left",
+    "secondsPerCard": 6,
+    "pauseOnHover": true
+  },
+  "items": [
+    {
+      "id": "t1",
+      "name": "Amelia Carter",
+      "rating": 5,
+      "comment": "They turned a vague idea into a working AI product in weeks. Communication across time zones was excellent."
+    },
+    {
+      "id": "t2",
+      "name": "Rahul Mehta",
+      "rating": 5,
+      "comment": "Our invoice processing is now fully automated. The team saves hours every single day."
+    },
+    {
+      "id": "t3",
+      "name": "Sofia Lindqvist",
+      "rating": 4.5,
+      "comment": "The support assistant handles most customer questions accurately and hands off the rest smoothly."
+    },
+    {
+      "id": "t4",
+      "name": "Daniel Okafor",
+      "rating": 5,
+      "comment": "Professional, fast and genuinely creative. Our new website launched ahead of schedule."
+    },
+    {
+      "id": "t5",
+      "name": "Mei Tanaka",
+      "rating": 5,
+      "comment": "They understood our business first and the technology second. That made all the difference."
+    },
+    {
+      "id": "t6",
+      "name": "Lucas Ferreira",
+      "rating": 4.5,
+      "comment": "Reliable partners from kickoff to deployment. Clear updates and no surprises along the way."
+    }
+  ]
+}

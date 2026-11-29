@@ -1,0 +1,5 @@
+export const HEADER_ATTACHED_HEIGHT = 88
+export const HEADER_DETACHED_HEIGHT = 64
+export const HEADER_DETACH_AT = 24
+export const HEADER_ATTACH_AT = 8
+export const SECTION_SCROLL_OFFSET = 16
